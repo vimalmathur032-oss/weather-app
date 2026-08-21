@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+        }
+
+        .weather-app {
+            width: 380px;
+            padding: 30px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #222;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .weather-box {
+            margin-top: 25px;
+        }
+
+        .weather-icon {
+            font-size: 70px;
+            margin: 10px 0;
+        }
+
+        #cityName {
+            font-size: 27px;
+        }
+
+        #temperature {
+            font-size: 45px;
+            margin: 10px 0;
+        }
+
+        #condition {
+            font-size: 20px;
+            margin-bottom: 25px;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+        }
+
+        .details span {
+            font-size: 25px;
+        }
+
+        .details p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        #error {
+            color: red;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="weather-app">
+
+        <h1>🌤️ Weather App</h1>
+
+        <div class="search-box">
+            <input
+                type="text"
+                id="cityInput"
+                placeholder="Enter city name"
+                onkeypress="handleEnter(event)"
+            >
+
+            <button onclick="getWeather()">
+                Search
+            </button>
+        </div>
+
+        <p id="error"></p>
+
+        <div class="weather-box">
+
+            <h2 id="cityName">Search a City</h2>
+
+            <div class="weather-icon" id="weatherIcon">
+                🌍
+            </div>
+
+            <h3 id="temperature">--°C</h3>
+
+            <p id="condition">
+                Weather Condition
+            </p>
+
+            <div class="details">
+
+                <div>
+                    <span>💧</span>
+                    <p>Humidity</p>
+                    <b id="humidity">--%</b>
+                </div>
+
+                <div>
+                    <span>💨</span>
+                    <p>Wind</p>
+                    <b id="wind">-- km/h</b>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // Enter key se search
+        function handleEnter(event) {
+            if (event.key === "Enter") {
+                getWeather();
+            }
+        }
+
+
+        // Main Weather Function
+        async function getWeather() {
+
+            const city =
+                document.getElementById("cityInput").value.trim();
+
+            const error =
+                document.getElementById("error");
+
+
+            // Empty input check
+            if (city === "") {
+
+                error.textContent =
+                    "Please enter a city name";
+
+                return;
+            }
+
+
+            error.textContent = "Loading...";
+
+
+            try {
+
+                // ==============================
+                // 1. GEOCODING API
+                // ==============================
+
+                const geoURL =
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+
+                const geoResponse =
+                    await fetch(geoURL);
+
+                const geoData =
+                    await geoResponse.json();
+
+
+                // City not found
+                if (
+                    !geoData.results ||
+                    geoData.results.length === 0
+                ) {
+
+                    error.textContent =
+                        "City not found!";
+
+                    return;
+                }
+
+
+                // Location information
+                const location =
+                    geoData.results[0];
+
+                const latitude =
+                    location.latitude;
+
+                const longitude =
+                    location.longitude;
+
+
+                // ==============================
+                // 2. WEATHER API
+                // ==============================
+
+                const weatherURL =
+                    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`;
+
+                const weatherResponse =
+                    await fetch(weatherURL);
+
+                const weatherData =
+                    await weatherResponse.json();
+
+
+                // Current weather
+                const current =
+                    weatherData.current;
+
+
+                // ==============================
+                // 3. DISPLAY DATA
+                // ==============================
+
+                document.getElementById("cityName")
+                    .textContent =
+                    `${location.name}, ${location.country}`;
+
+
+                document.getElementById("temperature")
+                    .textContent =
+                    `${current.temperature_2m}°C`;
+
+
+                document.getElementById("humidity")
+                    .textContent =
+                    `${current.relative_humidity_2m}%`;
+
+
+                document.getElementById("wind")
+                    .textContent =
+                    `${current.wind_speed_10m} km/h`;
+
+
+                // Weather information
+                const weatherInfo =
+                    getWeatherInfo(current.weather_code);
+
+
+                document.getElementById("condition")
+                    .textContent =
+                    weatherInfo.condition;
+
+
+                document.getElementById("weatherIcon")
+                    .textContent =
+                    weatherInfo.icon;
+
+
+                error.textContent = "";
+
+            }
+
+            catch (err) {
+
+                console.log(err);
+
+                error.textContent =
+                    "Something went wrong. Please try again.";
+            }
+        }
+
+
+        // ==============================
+        // WEATHER CODE FUNCTION
+        // ==============================
+
+        function getWeatherInfo(code) {
+
+            if (code === 0) {
+
+                return {
+                    condition: "Clear Sky",
+                    icon: "☀️"
+                };
+
+            }
+
+
+            if (code === 1 || code === 2) {
+
+                return {
+                    condition: "Partly Cloudy",
+                    icon: "🌤️"
+                };
+
+            }
+
+
+            if (code === 3) {
+
+                return {
+                    condition: "Cloudy",
+                    icon: "☁️"
+                };
+
+            }
+
+
+            if (code >= 51 && code <= 67) {
+
+                return {
+                    condition: "Rain",
+                    icon: "🌧️"
+                };
+
+            }
+
+
+            if (code >= 71 && code <= 77) {
+
+                return {
+                    condition: "Snow",
+                    icon: "❄️"
+                };
+
+            }
+
+
+            if (code >= 80 && code <= 82) {
+
+                return {
+                    condition: "Rain Showers",
+                    icon: "🌦️"
+                };
+
+            }
+
+
+            if (code >= 95) {
+
+                return {
+                    condition: "Thunderstorm",
+                    icon: "⛈️"
+                };
+
+            }
+
+
+            return {
+                condition: "Unknown",
+                icon: "🌍"
+            };
+        }
+
+    </script>
+
+</body>
+</html>
